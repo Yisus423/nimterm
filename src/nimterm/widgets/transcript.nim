@@ -30,6 +30,10 @@ type
       ## The key hint the folded reasoning shows after its line count, so an
       ## application whose thinking key is not Ctrl+O can say which one it is.
       ## Empty hides the hint; the default keeps this widget's own key.
+    thinkingLabel*: string
+      ## The word the reasoning block leads with ("Thinking", "Reasoning"…),
+      ## so an application can rename it; the default keeps this widget's own.
+      ## An empty string keeps the default too.
     toolRailStyle*: Style
     errorRailStyle*: Style
     selectionStyle*: Style
@@ -79,10 +83,12 @@ proc newTranscriptWidget*(transcript = transcript_model.newTranscript(),
                           thinkingStyle = defaultStyle(),
                           toolStyle = defaultStyle(),
                           errorStyle = defaultStyle(),
-                          thinkingHint = " (Ctrl-O)"): TranscriptWidget =
+                          thinkingHint = " (Ctrl-O)",
+                          thinkingLabel = "Thinking"): TranscriptWidget =
   TranscriptWidget(transcript: transcript, userStyle: userStyle,
     assistantStyle: assistantStyle, thinkingStyle: thinkingStyle,
     toolStyle: toolStyle, errorStyle: errorStyle, thinkingHint: thinkingHint,
+    thinkingLabel: thinkingLabel,
     viewport: newScrollView(), selectionStart: -1,
     selectionEnd: -1, selectionStartCol: -1, selectionEndCol: -1,
     searchIndex: -1, searchStyle: defaultStyle())
@@ -135,15 +141,17 @@ proc itemLines(widget: TranscriptWidget,
     for line in markdown_renderer.renderMarkdownLines(item.text, widget.contentWidth):
       result.add line.text
   of tikThinking:
+    let label = if widget.thinkingLabel.len > 0: widget.thinkingLabel
+                else: "Thinking"
     if item.pending and not item.expanded:
-      result.add "Thinking …"
+      result.add label & " …"
       return
     let lines = item.text.splitLines
     if item.expanded:
-      result.add "Thinking"
+      result.add label
       for line in lines: result.add line
     else:
-      result.add "Thinking · " & $lines.len &
+      result.add label & " · " & $lines.len &
         (if lines.len == 1: " line" else: " lines") & widget.thinkingHint
   of tikTool:
     let glyph = if item.isError: currentTheme.paint(currentTheme.error, "✗")

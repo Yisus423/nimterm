@@ -789,6 +789,30 @@ suite "transcript":
     check "Thinking · 2 lines (Ctrl+T)" in canvas.plainText
     check "Ctrl-O" notin canvas.plainText
 
+  test "the reasoning label is the application's":
+    # An application can rename the word the thinking block leads with; an
+    # empty label keeps the widget's default, which the tests around pin.
+    var view = newTranscriptWidget(thinkingLabel = "Reasoning")
+    view.apply AgentUiEvent(kind: ueThinkingDelta, runId: "run", step: 0,
+      text: "private\nreason")
+    view.apply AgentUiEvent(kind: ueStepFinished, runId: "run", step: 0)
+    var canvas = newCanvas(size(40, 10))
+    view.render(canvas, rect(0, 0, 40, 10))
+    check "Reasoning · 2 lines (Ctrl-O)" in canvas.plainText
+    check "Thinking" notin canvas.plainText
+    # expanded: the label alone leads the block
+    discard view.handle(UiEvent(kind: uiKey, key: keyCtrlO))
+    canvas.clear()
+    view.render(canvas, rect(0, 0, 40, 10))
+    check "Reasoning" in canvas.plainText
+    check "private" in canvas.plainText
+    # an empty label falls back to the default
+    view.thinkingLabel = ""
+    view.invalidateLines()
+    canvas.clear()
+    view.render(canvas, rect(0, 0, 40, 10))
+    check "Thinking" in canvas.plainText
+
   test "recedes thinking and makes tool status scannable":
     let view = newTranscriptWidget()
     view.apply AgentUiEvent(kind: ueThinkingDelta, runId: "run", step: 0,
