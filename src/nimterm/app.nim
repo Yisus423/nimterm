@@ -195,7 +195,7 @@ proc render*(app: var App) =
   let nextSize = app.backend.size()
   if nextSize != app.size:
     app.size = nextSize
-    app.frame = newCanvas(app.size)
+    app.frame.reset(app.size)
   else:
     app.frame.clear()
   if not app.root.isNil:

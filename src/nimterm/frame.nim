@@ -51,7 +51,7 @@ proc presentFrame*(previous: var Canvas, hasPrevious: var bool, frame: Canvas) =
   ## Write the diff to stdout and remember `frame` for the next comparison.
   let output = frame.frameOutput(previous, not hasPrevious)
   if output.len == 0: return
-  previous = frame.copy
+  copyInto(previous, frame)
   hasPrevious = true
   stdout.write(output)
   stdout.flushFile()

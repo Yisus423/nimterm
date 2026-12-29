@@ -42,6 +42,30 @@ proc clear*(canvas: var Canvas, fill = blankCell()) =
   for i in 0 ..< canvas.cells.len:
     canvas.cells[i] = fill
 
+proc reset*(canvas: var Canvas, canvasSize: Size, fill = blankCell()) =
+  ## Resize in place and clear, reusing the cell buffer when the canvas is
+  ## big enough (the seq only ever grows) instead of allocating a new one.
+  let needed = max(0, canvasSize.w * canvasSize.h)
+  canvas.size = canvasSize
+  if canvas.cells.len < needed:
+    canvas.cells = newSeq[Cell](needed)
+  elif canvas.cells.len > needed * 2:
+    ## Return a grossly oversized buffer so a shrunken canvas does not pin
+    ## megabytes after a window resize.
+    canvas.cells = newSeq[Cell](needed)
+  for i in 0 ..< needed:
+    canvas.cells[i] = fill
+
+proc copyInto*(dest: var Canvas, src: Canvas) =
+  ## Replace `dest`'s contents with `src`'s, reusing dest's buffer when it
+  ## fits (an allocation-free same-size copy, the common presentFrame case).
+  let needed = max(0, src.size.w * src.size.h)
+  if dest.cells.len < needed:
+    dest.cells = newSeq[Cell](needed)
+  dest.size = src.size
+  for i in 0 ..< needed:
+    dest.cells[i] = src.cells[i]
+
 proc fill*(canvas: var Canvas, area: Rect, cell = blankCell()) =
   for y in max(0, area.y) ..< min(canvas.size.h, area.y + area.h):
     for x in max(0, area.x) ..< min(canvas.size.w, area.x + area.w):

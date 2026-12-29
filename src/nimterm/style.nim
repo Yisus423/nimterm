@@ -10,11 +10,11 @@ type
     colorRgb
 
   ColorValue* = object
-    kind*: ColorKind
-    value*: int
-    r*: int
-    g*: int
-    b*: int
+    ## A packed colour: the kind in the low two bits, then three bytes of
+    ## payload — the palette index for `colorAnsi16`/`colorAnsi256`, or
+    ## r, g, b for `colorRgb`. Read it back through the `kind`, `value`,
+    ## `r`, `g` and `b` procs; construct through the constructors below.
+    payload: uint32
 
   TextAttribute* = enum
     attrBold
@@ -29,17 +29,37 @@ type
     background*: ColorValue
     attributes*: set[TextAttribute]
 
-proc defaultColor*(): ColorValue = ColorValue(kind: colorDefault)
+proc kind*(color: ColorValue): ColorKind =
+  ColorKind(color.payload and 3)
+
+proc value*(color: ColorValue): int =
+  ## The palette index of an ansi16 or ansi256 colour.
+  int((color.payload shr 8) and 0xFF)
+
+proc r*(color: ColorValue): int =
+  int((color.payload shr 8) and 0xFF)
+
+proc g*(color: ColorValue): int =
+  int((color.payload shr 16) and 0xFF)
+
+proc b*(color: ColorValue): int =
+  int((color.payload shr 24) and 0xFF)
+
+proc defaultColor*(): ColorValue = ColorValue(payload: 0)
 
 proc ansi16*(index: int): ColorValue =
-  ColorValue(kind: colorAnsi16, value: max(0, min(15, index)))
+  ColorValue(payload: ord(colorAnsi16).uint32 or
+    uint32(max(0, min(15, index))) shl 8)
 
 proc ansi256*(index: int): ColorValue =
-  ColorValue(kind: colorAnsi256, value: max(0, min(255, index)))
+  ColorValue(payload: ord(colorAnsi256).uint32 or
+    uint32(max(0, min(255, index))) shl 8)
 
-proc rgb*(r, g, b: int): ColorValue =
-  ColorValue(kind: colorRgb, r: max(0, min(255, r)),
-    g: max(0, min(255, g)), b: max(0, min(255, b)))
+proc rgb*(red, green, blue: int): ColorValue =
+  ColorValue(payload: ord(colorRgb).uint32 or
+    uint32(max(0, min(255, red))) shl 8 or
+    uint32(max(0, min(255, green))) shl 16 or
+    uint32(max(0, min(255, blue))) shl 24)
 
 proc defaultStyle*(): Style =
   Style(foreground: defaultColor(), background: defaultColor())

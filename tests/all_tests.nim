@@ -375,6 +375,36 @@ suite "core canvas and app":
     canvas.fill(rect(2, -1, 4, 3), Cell(glyph: Rune(ord('x'))))
     check canvas.plainText == "  xx\n  xx"
 
+  test "canvas reset resizes in place and clears":
+    var canvas = newCanvas(size(2, 1))
+    canvas.writeText(0, 0, "ab", defaultStyle().withForeground(ansi16(1)))
+    canvas.reset(size(4, 1))
+    check canvas.plainText == "    "
+    check canvas.getCell(0, 0).style == defaultStyle()
+    canvas.writeText(2, 0, "cd")
+    check canvas.plainText == "  cd"
+    canvas.reset(size(2, 1))
+    check canvas.plainText == "  "
+    canvas.reset(size(3, 1))
+    check canvas.plainText == "   "
+
+  test "copyInto replaces destination and keeps diffing correct":
+    var dest = newCanvas(size(2, 1))
+    dest.writeText(0, 0, "ab")
+    var src = newCanvas(size(4, 1))
+    src.writeText(2, 0, "xy")
+    copyInto(dest, src)
+    check dest.size == src.size
+    check dest.plainText == "  xy"
+    var previous: Canvas
+    var hasPrevious = false
+    var frame = src.copy
+    check frameOutput(frame, previous, not hasPrevious).len > 0
+    copyInto(previous, frame)
+    hasPrevious = true
+    frame.writeText(0, 0, "X")
+    check frameOutput(frame, previous) == "\e[1;1H\e[0mX\e[0m"
+
   test "canvas reserves wide cells and joins combining marks":
     var canvas = newCanvas(size(4, 1))
     canvas.writeText(0, 0, "界e\u0301")
